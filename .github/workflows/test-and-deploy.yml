@@ -15,7 +15,7 @@ jobs:
     - run: npm install --save-dev jest typescript ts-jest @types/jest
     - run: npm test
 
-  transpile:
+  build:
     runs-on: ubuntu-latest
     container:
       image: node:lts
@@ -24,11 +24,11 @@ jobs:
     steps:
     - uses: actions/checkout@v3.3.0
     - run: npm install
-    - run: npm install -g typescript
-    - run: tsc -p .
+    - run: npm run build
     - uses: actions/upload-artifact@v4
       with:
-        path: "dist"
+        name: dist
+        path: dist
 
   publish_to_npm:
     if: github.ref == 'refs/heads/master'
@@ -36,19 +36,16 @@ jobs:
     container:
       image: node:lts
     needs:
-    - transpile
-    env:
-      DIST_FOLDER: "/dist/artifact"
+    - build
     steps:
     - uses: actions/checkout@v3.3.0
     - uses: actions/download-artifact@v4
       with:
-        path: "/dist"
-    - run: cp package.json $DIST_FOLDER
-    - run: cp README.md $DIST_FOLDER
-    - run: npm install
+        name: dist
+        path: publish/dist
+    - run: cp package.json README.md LICENSE.txt publish/
     - name: Publish the library.
-      run: npm publish $DIST_FOLDER
+      run: npm publish publish
 
   create_release:
     if: github.ref == 'refs/heads/master'
